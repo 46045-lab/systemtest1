@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Dark Mode & Base Styling */
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-y: auto; 
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 30px;
+            color: #ffffff;
+        }
+
+        /* Tabs Styling */
+        .tab-buttons {
+            display: flex;
+            border-bottom: 2px solid #333;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            background-color: transparent;
+            color: #888;
+            border: none;
+            outline: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+            text-transform: capitalize;
+        }
+
+        .tab-btn:hover {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            color: #fff;
+            border-bottom: 2px solid #4CAF50;
+            margin-bottom: -2px;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Overview List (Tab 1) */
+        .report-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .report-item {
+            background-color: #1e1e1e;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #333; /* Neutral border for null data */
+            overflow: hidden; /* Ensures the slide-down stays contained */
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .report-header:hover {
+            background-color: #252525;
+        }
+
+        .report-details {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+        }
+
+        .arrow {
+            color: #888;
+            font-size: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        /* Slide down container */
+        .report-description-container {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background-color: #171717; /* Slightly darker for distinction */
+        }
+
+        .report-desc {
+            padding: 15px;
+            color: #bbb;
+            font-style: italic;
+            border-top: 1px solid #262626;
+        }
+
+        /* Sensors (Tab 2) */
+        .sensor-card {
+            background-color: #1e1e1e;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            border: 1px solid #333;
+        }
+
+        .sensor-status {
+            color: #888;
+            font-family: monospace;
+        }
+
+        /* Graphs (Tab 3) */
+        .graph-container {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border: 1px solid #333;
+        }
+
+        .graph-container h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        canvas {
+            width: 100% !important;
+            max-height: 300px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>System</h1>
+
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="openTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="openTab('sensors')">Sensors</button>
+            <button class="tab-btn" onclick="openTab('graph')">Graph</button>
+        </div>
+
+        <div id="overview" class="tab-content active">
+            <ul class="report-list" id="report-list-container">
+                </ul>
+        </div>
+
+        <div id="sensors" class="tab-content">
+            <div class="sensor-card">
+                <span>Sensor 1</span>
+                <span class="sensor-status">Status: null</span>
+            </div>
+            <div class="sensor-card">
+                <span>Sensor 2</span>
+                <span class="sensor-status">Status: null</span>
+            </div>
+        </div>
+
+        <div id="graph" class="tab-content">
+            <div class="graph-container">
+                <h3>Sensor 1</h3>
+                <canvas id="sensor1Chart"></canvas>
+            </div>
+            
+            <div class="graph-container">
+                <h3>Sensor 2</h3>
+                <canvas id="sensor2Chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- TAB SWITCHING LOGIC ---
+        function openTab(tabId) {
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // --- TAB 1: DYNAMIC REPORT LIST (10 BLANK/NULL ENTRIES WITH SLIDE DOWN) ---
+        const systemReports = [];
+        for (let i = 0; i < 5; i++) {
+            systemReports.push({
+                date: "null",
+                time: "null",
+                status: "null",
+                description: "null"
+            });
+        }
+
+        const listContainer = document.getElementById('report-list-container');
+
+        systemReports.forEach(report => {
+            const li = document.createElement('li');
+            li.className = 'report-item';
+
+            li.innerHTML = `
+                <div class="report-header">
+                    <div class="report-details">
+                        <span><strong>Date:</strong> ${report.date}</span>
+                        <span><strong>Time:</strong> ${report.time}</span>
+                        <span><strong>Status:</strong> ${report.status}</span>
+                    </div>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="report-description-container">
+                    <div class="report-desc"><strong>Description:</strong> ${report.description}</div>
+                </div>
+            `;
+            
+            // Slide Down Toggle Logic
+            const header = li.querySelector('.report-header');
+            header.addEventListener('click', () => {
+                const container = li.querySelector('.report-description-container');
+                const arrow = li.querySelector('.arrow');
+                
+                if (container.style.maxHeight) {
+                    container.style.maxHeight = null;
+                    arrow.style.transform = 'rotate(0deg)';
+                } else {
+                    // scrollHeight calculates the exact height of the hidden text dynamically
+                    container.style.maxHeight = container.scrollHeight + "px";
+                    arrow.style.transform = 'rotate(180deg)';
+                }
+            });
+
+            listContainer.appendChild(li);
+        });
+
+        // --- TAB 3: BLANK GRAPHS (Quadrant 1) ---
+        const blankChartConfig = {
+            type: 'line',
+            data: {
+                labels: [], 
+                datasets: [{
+                    data: [], 
+                    borderColor: '#4CAF50',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        min: 0,
+                        suggestedMax: 10,
+                        grid: { color: '#333' },
+                        ticks: { color: '#888' }
+                    },
+                    y: {
+                        min: 0,
+                        suggestedMax: 10,
+                        grid: { color: '#333' },
+                        ticks: { color: '#888' }
+                    }
+                }
+            }
+        };
+
+        const ctx1 = document.getElementById('sensor1Chart').getContext('2d');
+        new Chart(ctx1, JSON.parse(JSON.stringify(blankChartConfig))); 
+
+        const ctx2 = document.getElementById('sensor2Chart').getContext('2d');
+        new Chart(ctx2, JSON.parse(JSON.stringify(blankChartConfig))); 
+
+    </script>
+</body>
+</html>
